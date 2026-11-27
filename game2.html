@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>لعبة البالونات</title>
+    <style>
+        body { background-color: #87CEEB; margin: 0; overflow: hidden; font-family: Tahoma, sans-serif; text-align: center; }
+        h1 { color: #333; margin-top: 10px; }
+        #game-board { width: 100vw; height: 100vh; position: relative; }
+        .balloon { width: 60px; height: 75px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; position: absolute; cursor: pointer; }
+        .balloon::after { content: ''; position: absolute; bottom: -10px; left: 50%; width: 2px; height: 15px; background: #555; transform: translateX(-50%); }
+    </style>
+</head>
+<body>
+    <h1>النقاط: <span id="score">0</span></h1>
+    <div id="game-board"></div>
+
+    <script>
+        const gameBoard = document.getElementById('game-board');
+        const scoreDisplay = document.getElementById('score');
+        let score = 0;
+        const colors = ['#FF5252', '#448AFF', '#4CAF50', '#FFEB3B', '#9C27B0', '#FF9800'];
+
+        function createBalloon() {
+            const balloon = document.createElement('div');
+            balloon.classList.add('balloon');
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            balloon.style.backgroundColor = randomColor;
+            const randomLeft = Math.floor(Math.random() * (window.innerWidth - 60));
+            balloon.style.left = randomLeft + 'px';
+            balloon.style.top = '-80px';
+            gameBoard.appendChild(balloon);
+
+            let currentTop = -80;
+            const fallSpeed = Math.random() * 2 + 1; 
+
+            const moveInterval = setInterval(() => {
+                currentTop += fallSpeed;
+                balloon.style.top = currentTop + 'px';
+                if (currentTop > window.innerHeight) {
+                    balloon.remove();
+                    clearInterval(moveInterval);
+                }
+            }, 20);
+
+            balloon.addEventListener('click', () => {
+                balloon.style.transform = 'scale(1.5)';
+                balloon.style.opacity = '0';
+                setTimeout(() => balloon.remove(), 100);
+                clearInterval(moveInterval);
+                score++;
+                scoreDisplay.textContent = score;
+            });
+        }
+        setInterval(createBalloon, 800); 
+    </script>
+</body>
+</html>
