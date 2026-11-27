@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جدول الضرب - قفزة الحيوانات</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap');
+        * { box-sizing: border-box; user-select: none; }
+        body { font-family: 'Cairo', sans-serif; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        
+        /* شاشة البداية */
+        #menu-screen { display: flex; flex-direction: column; align-items: center; background: rgba(255, 255, 255, 0.9); padding: 40px 20px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); z-index: 50; width: 90%; max-width: 400px; }
+        #menu-screen h1 { color: #333; margin-top: 0; font-size: 28px; text-align: center; }
+        #menu-screen p { color: #666; font-size: 18px; margin-bottom: 20px;}
+        .table-selector { display: flex; align-items: center; justify-content: space-between; width: 100%; background: #f0f0f0; border-radius: 20px; padding: 10px; margin-bottom: 30px; }
+        .nav-btn { background: #3498db; color: white; border: none; padding: 15px 25px; font-size: 24px; border-radius: 15px; cursor: pointer; box-shadow: 0 4px 0 #2980b9; transition: 0.1s; }
+        .nav-btn:active { transform: translateY(4px); box-shadow: none; }
+        #selected-table-display { font-size: 50px; font-weight: 900; color: #e74c3c; }
+        .start-btn { background: #2ecc71; color: white; border: none; padding: 15px 50px; font-size: 28px; font-weight: bold; border-radius: 20px; cursor: pointer; box-shadow: 0 6px 0 #27ae60; transition: 0.1s; font-family: 'Cairo'; width: 100%; }
+        .start-btn:active { transform: translateY(6px); box-shadow: none; }
+
+        /* شاشة اللعبة */
+        #game-screen { display: none; flex-direction: column; width: 100%; height: 100%; align-items: center; justify-content: center; }
+        .top-bar { position: absolute; top: 10px; width: 95%; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+        .control-group { display: flex; gap: 10px; }
+        .icon-btn { background: white; border: none; padding: 10px 15px; font-size: 18px; border-radius: 10px; cursor: pointer; box-shadow: 0 3px 6px rgba(0,0,0,0.1); font-weight: bold; color: #333; font-family: 'Cairo'; }
+        .icon-btn:active { transform: scale(0.9); }
+        .score-board { background: white; padding: 10px 20px; border-radius: 15px; font-size: 20px; font-weight: 900; color: #333; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        #game-table-indicator { position: absolute; top: 70px; background: #f1c40f; padding: 5px 15px; border-radius: 10px; font-weight: bold; font-size: 18px; z-index: 10; }
+        .game-area { position: relative; width: 90vw; max-width: 500px; height: 90vw; max-height: 500px; margin-top: 50px; }
+        .question-circle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 140px; height: 140px; background: #fff; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 36px; font-weight: 900; color: #e74c3c; box-shadow: 0 10px 20px rgba(0,0,0,0.15), inset 0 0 20px rgba(231, 76, 60, 0.2); border: 4px dashed #f1c40f; z-index: 5; }
+        .animal { position: absolute; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.2s; }
+        .animal-emoji { font-size: 60px; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2)); transition: transform 0.3s; }
+        .animal-number { background: #3498db; color: white; padding: 5px 15px; border-radius: 20px; font-size: 24px; font-weight: 900; margin-top: 5px; box-shadow: 0 4px 0 #2980b9; }
+        .top { top: -20px; left: 50%; transform: translateX(-50%); }
+        .bottom { bottom: -20px; left: 50%; transform: translateX(-50%); }
+        .left { left: -20px; top: 50%; transform: translateY(-50%); }
+        .right { right: -20px; top: 50%; transform: translateY(-50%); }
+        @keyframes jump { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-40px) scale(1.1); } }
+        .jump-anim { animation: jump 0.5s ease 3; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px) rotate(-5deg); } 75% { transform: translateX(10px) rotate(5deg); } }
+        .shake-anim { animation: shake 0.4s ease; }
+        .balloon { position: absolute; font-size: 40px; animation: floatUp 2s ease-out forwards; z-index: 20; pointer-events: none; }
+        @keyframes floatUp { 0% { transform: translateY(0) scale(0); opacity: 1; } 50% { opacity: 1; } 100% { transform: translateY(-200px) scale(1.5); opacity: 0; } }
+        #game-over { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.95); flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+        #game-over h1 { color: #e74c3c; font-size: 40px; }
+        .btn-restart { padding: 15px 40px; font-size: 22px; background: #2ecc71; color: white; border: none; border-radius: 15px; cursor: pointer; font-family: 'Cairo'; margin-top: 20px; box-shadow: 0 5px 0 #27ae60;}
+    </style>
+</head>
+<body>
+    <div id="menu-screen">
+        <h1>جدول الضرب 🐰 قفزة الحيوانات 🦆</h1>
+        <p>اختر الجدول الذي تريد التدرب عليه:</p>
+        <div class="table-selector">
+            <button class="nav-btn" onclick="changeMenuTable(-1)">⏮️</button>
+            <div id="selected-table-display">٢</div>
+            <button class="nav-btn" onclick="changeMenuTable(1)">⏭️</button>
+        </div>
+        <button class="start-btn" onclick="startGame()">ابدأ اللعب 🎮</button>
+    </div>
+
+    <div id="game-screen">
+        <div class="top-bar">
+            <div class="control-group">
+                <button class="icon-btn" onclick="exitToMenu()" title="خروج">🏠</button>
+                <button class="icon-btn" onclick="changeGameTable(-1)" title="الجدول السابق">◀ السابق</button>
+                <button class="icon-btn" onclick="changeGameTable(1)" title="التالي">التالي ▶</button>
+            </div>
+            <div class="score-board">النقاط: <span id="score">٠</span></div>
+        </div>
+        <div id="game-table-indicator">جدول: ٢</div>
+        <div class="game-area">
+            <div class="question-circle" id="question">١ × ٢</div>
+            <div class="animal top" onclick="checkAnswer(this)"><div class="animal-emoji">🦆</div><div class="animal-number" data-value="0">٠</div></div>
+            <div class="animal right" onclick="checkAnswer(this)"><div class="animal-emoji">🐔</div><div class="animal-number" data-value="0">٠</div></div>
+            <div class="animal bottom" onclick="checkAnswer(this)"><div class="animal-emoji">🐰</div><div class="animal-number" data-value="0">٠</div></div>
+            <div class="animal left" onclick="checkAnswer(this)"><div class="animal-emoji">🐦</div><div class="animal-number" data-value="0">٠</div></div>
+        </div>
+    </div>
+
+    <div id="game-over">
+        <h1>🏆 مبروك يا بطل! 🏆</h1>
+        <p style="font-size: 24px;">لقد أكملت الجدول وجمعت <span id="final-score">٠</span> نقطة</p>
+        <button class="btn-restart" onclick="exitToMenu()">العودة للقائمة</button>
+    </div>
+
+    <script>
+        function toArabicNumber(num) {
+            const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            return num.toString().replace(/\d/g, (d) => arabicNumbers[d]);
+        }
+        let selectedTable = 2, currentGameTable = 2, score = 0, correctAnswer = 0, active = false;
+        let questionsQueue = [], currentQuestionData = null, questionCounter = 0; 
+        const totalQuestions = 10; 
+        const menuScreen = document.getElementById('menu-screen'), gameScreen = document.getElementById('game-screen'), menuDisplay = document.getElementById('selected-table-display'), gameTableIndicator = document.getElementById('game-table-indicator'), scoreEl = document.getElementById('score'), questionEl = document.getElementById('question'), animals = document.querySelectorAll('.animal'), gameOverScreen = document.getElementById('game-over'), finalScoreEl = document.getElementById('final-score');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const oscillator = audioCtx.createOscillator(), gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode); gainNode.connect(audioCtx.destination);
+            if (type === 'correct') {
+                oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1); gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5); oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.5);
+            } else {
+                oscillator.type = 'sawtooth'; oscillator.frequency.setValueAtTime(150, audioCtx.currentTime); gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.3);
+            }
+        }
+
+        function prepareQuestions(table) {
+            questionsQueue = [];
+            for (let i = 1; i <= 10; i++) { questionsQueue.push({ num1: i, num2: table, answer: i * table }); }
+            for (let i = questionsQueue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [questionsQueue[i], questionsQueue[j]] = [questionsQueue[j], questionsQueue[i]]; }
+            questionCounter = 0;
+        }
+
+        function changeMenuTable(dir) {
+            selectedTable += dir; if (selectedTable < 2) selectedTable = 9; if (selectedTable > 9) selectedTable = 2;
+            menuDisplay.innerText = toArabicNumber(selectedTable);
+        }
+
+        function startGame() {
+            currentGameTable = selectedTable; menuScreen.style.display = 'none'; gameScreen.style.display = 'flex'; gameOverScreen.style.display = 'none';
+            gameTableIndicator.innerText = 'جدول: ' + toArabicNumber(currentGameTable); score = 0; scoreEl.innerText = toArabicNumber(score);
+            prepareQuestions(currentGameTable); active = true; nextQuestion();
+        }
+
+        function exitToMenu() { active = false; gameScreen.style.display = 'none'; menuScreen.style.display = 'flex'; gameOverScreen.style.display = 'none'; }
+
+        function changeGameTable(dir) {
+            if (!active) return;
+            currentGameTable += dir; if (currentGameTable < 2) currentGameTable = 9; if (currentGameTable > 9) currentGameTable = 2;
+            gameTableIndicator.innerText = 'جدول: ' + toArabicNumber(currentGameTable); score = 0; scoreEl.innerText = toArabicNumber(score);
+            prepareQuestions(currentGameTable); nextQuestion();
+        }
+
+        function nextQuestion() {
+            if (!active) return;
+            if (questionCounter >= totalQuestions) { endGame(); return; }
+            currentQuestionData = questionsQueue[questionCounter]; questionCounter++;
+            const num1 = currentQuestionData.num1, num2 = currentQuestionData.num2; correctAnswer = currentQuestionData.answer;
+            questionEl.innerText = `${toArabicNumber(num1)} × ${toArabicNumber(num2)}`;
+            let options = [correctAnswer];
+            while (options.length < 4) { let wrong = correctAnswer + (Math.floor(Math.random() * 10) - 5); if (wrong > 0 && wrong !== correctAnswer && !options.includes(wrong)) { options.push(wrong); } }
+            options.sort(() => Math.random() - 0.5);
+            animals.forEach((animal, index) => {
+                const numEl = animal.querySelector('.animal-number');
+                numEl.innerText = toArabicNumber(options[index]); numEl.setAttribute('data-value', options[index]);
+                animal.classList.remove('shake-anim'); animal.querySelector('.animal-emoji').classList.remove('jump-anim');
+            });
+        }
+
+        function checkAnswer(element) {
+            if (!active) return;
+            const selectedNumber = parseInt(element.querySelector('.animal-number').getAttribute('data-value'));
+            if (selectedNumber === correctAnswer) {
+                playSound('correct'); element.querySelector('.animal-emoji').classList.add('jump-anim');
+                for (let i = 0; i < 4; i++) { createBalloon(element); }
+                score++; scoreEl.innerText = toArabicNumber(score); active = false; 
+                setTimeout(() => { active = true; nextQuestion(); }, 1500);
+            } else {
+                playSound('wrong'); element.classList.add('shake-anim'); if (score > 0) score--; scoreEl.innerText = toArabicNumber(score);
+                setTimeout(() => { element.classList.remove('shake-anim'); }, 400);
+            }
+        }
+
+        function createBalloon(parentElement) {
+            const balloon = document.createElement('div'); balloon.className = 'balloon';
+            balloon.innerText = ['🎈', '🎉', '⭐', '🌟'][Math.floor(Math.random() * 4)];
+            const rect = parentElement.getBoundingClientRect();
+            balloon.style.left = (rect.left + rect.width/2 - 20 + (Math.random() * 40 - 20)) + 'px';
+            balloon.style.top = (rect.top - 20) + 'px';
+            document.body.appendChild(balloon); setTimeout(() => { balloon.remove(); }, 2000);
+        }
+
+        function endGame() { active = false; finalScoreEl.innerText = toArabicNumber(score); gameOverScreen.style.display = 'flex'; }
+        document.body.addEventListener('click', () => { if (audioCtx.state === 'suspended') audioCtx.resume(); }, { once: true });
+    </script>
+</body>
+</html>
